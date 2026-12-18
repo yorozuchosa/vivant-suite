@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vivant-suite"
+version = "1.0.0"
+description = "別班専用暗号ファイル規格 .vivant ツールスイート（AES-256-GCM / Argon2id / Stego / Shamir / MemoKey / Canary / USB Dead Man's Switch / Burn-After-Reading GUI）"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=43.0.0",
+    "argon2-cffi>=23.1.0",
+    "Pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+vivant = "vivant.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["vivant*"]

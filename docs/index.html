@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>.vivant — 別班入隊試験 Web解読ツール</title>
+  <style>
+    :root {
+      --bg: #050505;
+      --surface: #111111;
+      --surface2: #1a1a1a;
+      --line: #282828;
+      --white: #f2f2f2;
+      --gray: #888888;
+      --muted: #555555;
+      --red: #e6192e;
+      --red-dim: rgba(230, 25, 46, 0.14);
+      --green: #38c172;
+      --mono: "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, monospace;
+      --sans: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 28px;
+      margin-bottom: 36px;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: var(--red);
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--gray);
+      font-size: 15px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--line);
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--gray);
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 18px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn.active {
+      color: var(--white);
+      border-bottom-color: var(--red);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .section {
+      background: var(--surface);
+      padding: 28px;
+      margin-bottom: 24px;
+      border-left: 4px solid var(--line);
+    }
+    .section.accent { border-left-color: var(--red); }
+    .section-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--red);
+      margin-bottom: 6px;
+    }
+    .section h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .manju-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .manju-grid { grid-template-columns: 1fr; }
+    }
+    .manju-preview {
+      width: 100%;
+      display: block;
+      background: #000;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 16px 0 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .btn-primary {
+      background: var(--red);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--white);
+      border: 1px solid var(--line);
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .note {
+      font-size: 13px;
+      color: var(--gray);
+      margin: 6px 0 0;
+    }
+    .file-status {
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--gray);
+    }
+    .file-status.loaded { color: var(--white); border-left: 3px solid var(--green); }
+    .drop-label {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--gray);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    input[type="file"] { display: none; }
+
+    .mode-switch {
+      display: flex;
+      gap: 18px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .mode-switch label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--white);
+      border: 1px solid var(--line);
+      padding: 14px 16px;
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.7;
+      resize: vertical;
+    }
+    textarea:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--red);
+    }
+    .live-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--gray);
+    }
+    .ok-txt { color: var(--green); }
+    .err-txt { color: var(--red); }
+
+    .result-box {
+      display: none;
+      margin-top: 20px;
+      padding: 24px;
+      background: var(--bg);
+      border-left: 4px solid var(--red);
+    }
+    .result-box.show { display: block; }
+    .result-box.success { border-left-color: var(--green); }
+    .result-title {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: 0.08em;
+    }
+    .result-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: var(--mono);
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--white);
+    }
+    .mono-out {
+      font-family: var(--mono);
+      font-size: 15px;
+      background: var(--bg);
+      padding: 14px 16px;
+      margin-top: 12px;
+      word-break: break-all;
+    }
+    footer {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer a { color: var(--gray); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">VIVANT-SUITE // CLIENT-SIDE ZERO-SERVER DECODER</div>
+      <h1>.vivant 別班入隊試験 Web解読ツール</h1>
+      <p class="subtitle">
+        動画内に隠された「買い物メモ鍵（8品目）」を使って、配布用おまんじゅう画像（無圧縮PNG）から極秘メッセージを解読できます。<br />
+        すべての暗号処理（LSB抽出・Argon2id・HKDF-SHA256・AES-256-GCM）はあなたのブラウザ内のみで完結し、外部サーバーへ一切送信されません。
+      </p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="decode">入隊試験：おまんじゅう解読</button>
+      <button class="tab-btn" data-tab="memokey">体験：買い物メモ鍵変換＆改ざん実験</button>
+    </div>
+
+    <!-- TAB 1: ARG DECODER -->
+    <div id="tab-decode" class="tab-panel active">
+      <section class="section accent">
+        <div class="section-num">STEP 01 // TARGET PNG</div>
+        <h2>配布用おまんじゅう画像（無圧縮PNG）</h2>
+        <div class="manju-grid">
+          <img src="./mission_manju.png" alt="配布用おまんじゅう画像 (mission_manju.png)" class="manju-preview" />
+          <div>
+            <p class="note" style="color: var(--white); margin-top: 0;">
+              動画の第5章で解説した通り、JPEG再圧縮されると最下位1ビット（LSB）の暗号データが破壊されます。<br />
+              Python版 CLI で試す場合は、必ず下のボタンから<strong>無圧縮の PNG のまま</strong>ダウンロードしてください。
+            </p>
+            <div class="btn-row">
+              <button type="button" id="btn-load-dist" class="btn btn-primary">このまま配布画像を読み込む</button>
+              <a href="./mission_manju.png" download="mission_manju.png" class="btn btn-secondary">無圧縮 PNG をダウンロード</a>
+            </div>
+            <label class="drop-label">
+              または手元の .png / .vivant ファイルを選択する
+              <input type="file" id="file-input" accept=".png,.vivant,image/png" />
+            </label>
+            <div id="file-status" class="file-status">ファイル未読み込み（上のボタンで配布おまんじゅう画像を読み込めます）</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-num">STEP 02 // KEY INPUT</div>
+        <h2>動画内で見つけた「買い物メモ鍵（8品目）」を入力</h2>
+        <div class="mode-switch">
+          <label><input type="radio" name="keymode" value="memo" checked /> 買い物メモ鍵（8品目）</label>
+          <label><input type="radio" name="keymode" value="raw" /> パスワード / 16進数鍵を直接入力</label>
+        </div>
+        <textarea id="key-input" rows="5" placeholder="例：&#10;・たまねぎ&#10;・じゃがいも&#10;…（改行区切り、スペース区切り、スラッシュ区切りすべて対応）"></textarea>
+        <div class="live-meta">
+          <span id="memo-count">認識品目数：0 品目</span>
+          <span id="memo-check">チェックサム：未検証</span>
+        </div>
+        <div class="btn-row" style="margin-top: 20px;">
+          <button type="button" id="btn-decode" class="btn btn-primary">解読を実行する（Argon2id + AES-256-GCM）</button>
+        </div>
+
+        <div id="result-box" class="result-box">
+          <div id="result-title" class="result-title"></div>
+          <pre id="result-pre" class="result-pre"></pre>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: MEMOKEY PLAYGROUND -->
+    <div id="tab-memokey" class="tab-panel">
+      <section class="section">
+        <div class="section-num">PLAYGROUND // 256-WORD REVERSIBLE ENCODER</div>
+        <h2>買い物メモ鍵 ⇔ 16進数 体験ツール</h2>
+        <p class="note" style="color: var(--white); margin-top: 0;">
+          任意の暗号キーを256語の買い物メモへ変換し、1品目だけ別の食材へ書き換えるとチェックサム（末尾2品目）が即座に弾く挙動を体験できます。
+        </p>
+        <div class="btn-row">
+          <button type="button" id="btn-gen-key" class="btn btn-primary">ランダム128-bit鍵を生成してメモ化</button>
+          <button type="button" id="btn-verify-pg" class="btn btn-secondary">メモを鍵へ逆変換（チェックサム検証）</button>
+        </div>
+        <textarea id="pg-memo" rows="8" placeholder="ここに買い物メモが表示されます（1品だけ書き換えて検証してみてください）"></textarea>
+        <div id="pg-result" class="mono-out" style="color: var(--gray);">待機中…</div>
+      </section>
+    </div>
+
+    <footer>
+      <span>.vivant (vivant-suite) — Standard Crypto Only: AES-256-GCM / Argon2id / HKDF-SHA256</span>
+      <a id="repo-link" href="https://github.com/" target="_blank" rel="noopener">GitHub ソースコードを見る</a>
+    </footer>
+  </div>
+
+  <script src="./vendor/argon2.umd.min.js"></script>
+  <script src="./vivant-browser.js"></script>
+  <script>
+    (function () {
+      const VB = window.VivantBrowser;
+      let loadedBytes = null;
+      let loadedName = "";
+
+      // Dynamically set repo link when hosted on GitHub Pages (<owner>.github.io/<repo>/)
+      const hostMatch = location.hostname.match(/^([^.]+)\.github\.io$/);
+      if (hostMatch) {
+        const repoName = location.pathname.split("/").filter(Boolean)[0] || "vivant-suite";
+        document.getElementById("repo-link").href = `https://github.com/${hostMatch[1]}/${repoName}`;
+      }
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      const fileStatus = document.getElementById("file-status");
+      const keyInput = document.getElementById("key-input");
+      const memoCount = document.getElementById("memo-count");
+      const memoCheck = document.getElementById("memo-check");
+      const btnDecode = document.getElementById("btn-decode");
+      const resultBox = document.getElementById("result-box");
+      const resultTitle = document.getElementById("result-title");
+      const resultPre = document.getElementById("result-pre");
+
+      function isMemoMode() {
+        return document.querySelector('input[name="keymode"]:checked').value === "memo";
+      }
+
+      async function loadDistributionManju() {
+        fileStatus.className = "file-status";
+        fileStatus.textContent = "配布おまんじゅう画像 (mission_manju.png) を読み込み中...";
+        try {
+          const resp = await fetch("./mission_manju.png", { cache: "no-store" });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const buf = await resp.arrayBuffer();
+          loadedBytes = new Uint8Array(buf);
+          loadedName = "mission_manju.png";
+          fileStatus.className = "file-status loaded";
+          fileStatus.textContent = `[LOADED] ${loadedName} (${loadedBytes.length.toLocaleString()} bytes / 無圧縮PNG)`;
+        } catch (err) {
+          fileStatus.className = "file-status";
+          fileStatus.textContent = `[ERROR] 読み込み失敗: ${err.message}（ローカル直開き時はファイル選択から読み込んでください）`;
+        }
+      }
+
+      document.getElementById("btn-load-dist").addEventListener("click", loadDistributionManju);
+
+      document.getElementById("file-input").addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        loadedBytes = new Uint8Array(await f.arrayBuffer());
+        loadedName = f.name;
+        fileStatus.className = "file-status loaded";
+        fileStatus.textContent = `[LOADED] ${loadedName} (${loadedBytes.length.toLocaleString()} bytes)`;
+      });
+
+      async function updateMemoStatus() {
+        if (!isMemoMode()) {
+          memoCount.textContent = "直接パスワード入力モード";
+          memoCheck.textContent = "";
+          return;
+        }
+        const raw = keyInput.value.trim();
+        if (!raw) {
+          memoCount.textContent = "認識品目数：0 品目";
+          memoCheck.className = "";
+          memoCheck.textContent = "チェックサム：未検証";
+          return;
+        }
+        const toks = VB.extractMemoTokens(raw);
+        memoCount.textContent = `認識品目数：${toks.length} 品目`;
+        try {
+          const keyBytes = await VB.decodeFromMemo(raw);
+          memoCheck.className = "ok-txt";
+          memoCheck.textContent = `チェックサム：OK (${keyBytes.length * 8}-bit鍵復元可)`;
+        } catch (e) {
+          memoCheck.className = "err-txt";
+          memoCheck.textContent = e.message;
+        }
+      }
+
+      keyInput.addEventListener("input", updateMemoStatus);
+      document.querySelectorAll('input[name="keymode"]').forEach((r) => r.addEventListener("change", updateMemoStatus));
+
+      btnDecode.addEventListener("click", async () => {
+        if (!loadedBytes) {
+          await loadDistributionManju();
+          if (!loadedBytes) return;
+        }
+        const val = keyInput.value.trim();
+        if (!val) {
+          resultBox.className = "result-box show";
+          resultTitle.className = "result-title err-txt";
+          resultTitle.textContent = "INPUT REQUIRED";
+          resultPre.textContent = "買い物メモ鍵（8品目）またはパスワードを入力してください。";
+          return;
+        }
+
+        btnDecode.disabled = true;
+        resultBox.className = "result-box show";
+        resultTitle.className = "result-title";
+        resultTitle.textContent = "DECRYPTING...";
+        resultPre.textContent = "処理を開始しています...";
+
+        try {
+          // Let UI paint before heavy Argon2id WASM call
+          await new Promise((r) => setTimeout(r, 30));
+          const res = await VB.decodeMissionFile(loadedBytes, val, {
+            isMemo: isMemoMode(),
+            onProgress: (msg) => { resultPre.textContent = msg; },
+          });
+          resultBox.className = "result-box show success";
+          resultTitle.className = "result-title ok-txt";
+          const stInfo = res.stegoInfo ? ` // ${res.stegoInfo.method} ${res.stegoInfo.width}x${res.stegoInfo.height}` : "";
+          resultTitle.textContent = `DECRYPTED SUCCESSFULLY (${res.filename}${stInfo})`;
+          resultPre.textContent = res.text !== null ? res.text : `[Binary payload: ${res.data.length} bytes]`;
+        } catch (err) {
+          resultBox.className = "result-box show";
+          resultTitle.className = "result-title err-txt";
+          resultTitle.textContent = "ACCESS DENIED // あなたはヴィヴァンではありません";
+          resultPre.textContent = err.message || String(err);
+        } finally {
+          btnDecode.disabled = false;
+        }
+      });
+
+      // Tab 2: Playground
+      const pgMemo = document.getElementById("pg-memo");
+      const pgResult = document.getElementById("pg-result");
+
+      document.getElementById("btn-gen-key").addEventListener("click", async () => {
+        const rnd = new Uint8Array(16);
+        crypto.getRandomValues(rnd);
+        const memo = await VB.encodeToMemo(rnd);
+        pgMemo.value = memo;
+        pgResult.className = "mono-out ok-txt";
+        pgResult.textContent = `[生成] 128-bit 鍵 (HEX): ${VB.bytesToHex(rnd)}  →  16品目＋確認用2品目（計18品目）へ変換完了`;
+      });
+
+      document.getElementById("btn-verify-pg").addEventListener("click", async () => {
+        try {
+          const recovered = await VB.decodeFromMemo(pgMemo.value);
+          pgResult.className = "mono-out ok-txt";
+          pgResult.textContent = `[OK] チェックサム一致 → 復元鍵 (HEX): ${VB.bytesToHex(recovered)}`;
+        } catch (err) {
+          pgResult.className = "mono-out err-txt";
+          pgResult.textContent = `[ERROR] ${err.message}`;
+        }
+      });
+
+      // Auto-load mission_manju.png when served over HTTP(S)
+      if (location.protocol.startsWith("http")) {
+        loadDistributionManju();
+      }
+    })();
+  </script>
+</body>
+</html>

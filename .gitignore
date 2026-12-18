@@ -1,0 +1,25 @@
+# Python / virtualenvs / caches
+.venv/
+v/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+/dist/
+/build/
+
+# Local video production pipeline & rendered media (not part of public repo)
+output/
+preview_frames/
+frames_steps/
+video_production/
+video_scripts/
+
+# Local-only assets & ARG spoiler metadata
+assets/dist/mission_meta.json
+assets/recordings/
+assets/irasutoya/
+assets/history/
+assets/ai_hayato*
+assets/manju_real.png
